@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* Remote selection highlight */
+.remote-selection {
+  background-color: #264f78;
+  color: inherit;
+  display: inline; /* avoid block-level padding */
+  white-space: pre; /* preserve spaces/tabs */
+}
