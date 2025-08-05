@@ -23,5 +23,5 @@ A powerful web-based code editor that supports real-time collaboration, multiple
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/your-username/collab-code-editor.git
+git clone https://github.com/shashi9170/code-editor.git
 cd collab-code-editor
