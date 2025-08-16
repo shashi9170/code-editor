@@ -5,13 +5,15 @@ import { LANGUAGE_VERSIONS, CODE_SNIPPETS } from '../constants.js';
 import { executeCode } from "../api.js";
 import { useCollaborativeEditor } from "../hooks/index.js";
 
-export default function CodeEditor() {
+export const CodeEditor = () => {
   const editorRef = useRef();
   const decorationRef = useRef([]);
   const isRemoteSelectionRef = useRef(false);
 
   const [value, setValue] = useState(CODE_SNIPPETS['cpp']);
   const [language, setLanguage] = useState('cpp');
+  const [input, setInput] = useState("");
+  const [output, setOutput] = useState("");
   const groupId = 123456789;
 
   const { sendCodeChange, sendSelectionChange } = useCollaborativeEditor({
@@ -22,7 +24,6 @@ export default function CodeEditor() {
       if (!editor) return;
 
       if (sel === null) {
-        // 🔴 Clear decoration
         decorationRef.current = editor.deltaDecorations(decorationRef.current, []);
         return;
       }
@@ -46,7 +47,6 @@ export default function CodeEditor() {
         sel.endColumn
       );
 
-      // 🔵 Add colored selection
       decorationRef.current = editor.deltaDecorations(
         decorationRef.current,
         [
@@ -54,7 +54,6 @@ export default function CodeEditor() {
             range,
             options: {
               className: 'remote-selection',
-              // afterContentClassName: 'remote-user-label',
               stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges,
             },
           },
@@ -74,7 +73,6 @@ export default function CodeEditor() {
     editor.revealPositionInCenter({ lineNumber: lineCount, column: lastLineLength + 1 });
 
     editor.onMouseDown(() => {
-      // 🧹 Clear on user interaction
       decorationRef.current = editor.deltaDecorations(decorationRef.current, []);
       sendSelectionChange(null);
     });
@@ -87,7 +85,6 @@ export default function CodeEditor() {
 
       const sel = e.selection;
 
-      // 🧹 Clear selection if no range is selected
       if (sel.isEmpty()) {
         decorationRef.current = editor.deltaDecorations(decorationRef.current, []);
         sendSelectionChange(null);
@@ -111,31 +108,47 @@ export default function CodeEditor() {
   const handleRun = async () => {
     try {
       const response = await executeCode(language, value);
-      console.log(response);
+      setOutput(response.output || JSON.stringify(response, null, 2));
     } catch (error) {
       console.error(error);
+      setOutput("Error running code");
     }
   };
 
-  const onSelect = (lang) => {
-    setLanguage(lang);
-    setValue(CODE_SNIPPETS[lang]);
-  };
-
   return (
-    <div className='p-4'>
-      <Editor
-        height="75vh"
-        defaultLanguage={language}
-        defaultValue={CODE_SNIPPETS[language]}
-        theme="vs-dark"
-        onMount={onMount}
-        value={value}
-        onChange={handleChange}
-      />
+    <div>
+      <div className='p-4'>
+        {/* Code editor section */}
+        <Editor
+          height="75vh"
+          defaultLanguage={language}
+          defaultValue={CODE_SNIPPETS[language]}
+          theme="vs-dark"
+          onMount={onMount}
+          value={value}
+          onChange={handleChange}
+        />
 
-      <div className='p-2 mt-4 cursor-pointer border-2 border-amber-400 rounded-2xl text-amber-50 text-center w-fit'>
-        <button onClick={handleRun}>Run Code</button>
+        {/* Input section */}
+        <textarea
+          placeholder="Enter your input here..."
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          className="w-full p-2 border border-gray-400 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500 mt-4"
+          rows="3"
+        />
+
+        {/* Run code button */}
+        <div className='p-2 mt-4 cursor-pointer border-2 border-amber-400 rounded-2xl text-amber-50 text-center
+          hover:bg-amber-200 transition-colors duration-200 w-fit'>
+          <button onClick={handleRun} className='text-black'>Run Code</button>
+        </div>
+
+        {/* Output section */}
+        <div className="bg-gray-900 text-white p-4 rounded-md mt-4">
+          <h2 className="font-bold mb-2">Output:</h2>
+          <pre className="whitespace-pre-wrap">{output}</pre>
+        </div>
       </div>
     </div>
   );
